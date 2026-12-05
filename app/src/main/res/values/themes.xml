@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fallback (non-dynamic) color scheme, light. Dynamic color overrides these on Android 12+. -->
+    <style name="Theme.SketchIde" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#4355B9</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#DEE0FF</item>
+        <item name="colorOnPrimaryContainer">#00105C</item>
+        <item name="colorSecondary">#5B5D72</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#E0E1F9</item>
+        <item name="colorOnSecondaryContainer">#181A2C</item>
+        <item name="colorTertiary">#77536D</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorTertiaryContainer">#FFD7F1</item>
+        <item name="colorOnTertiaryContainer">#2D1228</item>
+        <item name="colorError">#BA1A1A</item>
+        <item name="colorOnError">#FFFFFF</item>
+        <item name="android:colorBackground">#FBF8FD</item>
+        <item name="colorSurface">#FBF8FD</item>
+        <item name="colorOnSurface">#1B1B1F</item>
+        <item name="colorSurfaceVariant">#E3E1EC</item>
+        <item name="colorOnSurfaceVariant">#46464F</item>
+        <item name="colorOutline">#777680</item>
+        <item name="colorOutlineVariant">#C7C5D0</item>
+        <item name="colorSurfaceContainerLow">#F5F2F7</item>
+        <item name="colorSurfaceContainer">#EFEDF1</item>
+        <item name="colorSurfaceContainerHigh">#E9E7EC</item>
+        <item name="colorSurfaceContainerHighest">#E4E1E6</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
