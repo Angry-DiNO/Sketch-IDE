@@ -22,7 +22,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.sketchide.app.R
 import com.sketchide.app.databinding.FragmentWorkspaceBinding
+import com.sketchide.app.file.FileAction
 import com.sketchide.app.file.FileListing
+import com.sketchide.app.file.FileMenu
 import com.sketchide.app.file.FileOperations
 import com.sketchide.app.file.FileSort
 import com.sketchide.app.file.FileType
@@ -91,8 +93,7 @@ class WorkspaceFragment : Fragment() {
     private fun onMenu(id: Int) {
         when (id) {
             R.id.action_search -> { b.searchLayout.visibility = View.VISIBLE; b.search.requestFocus(); backCallback.isEnabled = true }
-            R.id.action_new_file -> create(folder = false)
-            R.id.action_new_folder -> create(folder = true)
+            R.id.action_create -> showCreateMenu()
             R.id.action_paste -> paste()
             R.id.action_sort -> chooseSort()
             R.id.action_refresh -> refresh()
@@ -189,18 +190,26 @@ class WorkspaceFragment : Fragment() {
 
     // ------------------------------------------------------------------ operations
 
-    private fun create(folder: Boolean) {
-        val parent = targetDir()
-        Dialogs.prompt(requireContext(), if (folder) "New folder" else "New file", "Name", "", "Create",
-            validate = { FileOperations.nameError(it) }) { name ->
-            val r = if (folder) ops.createFolder(parent, name) else ops.createFile(parent, name)
-            when (r) { is Op.Ok -> { expanded.add(parent.absolutePath); refresh() }; is Op.Err -> toast(r.message) }
+    private fun showCreateMenu() {
+        val anchor = b.toolbar.findViewById<View>(R.id.action_create) ?: b.toolbar
+        val m = PopupMenu(requireContext(), anchor, Gravity.END)
+        m.menu.add(0, 0, 0, "New File")
+        m.menu.add(0, 1, 1, "New Folder")
+        m.setOnMenuItemClickListener { create(folder = it.itemId == 1, destination = targetDir()); true }
+        m.show()
+    }
+
+    /** [destination] is the preselected folder (the current folder, or the folder whose menu was used). */
+    private fun create(folder: Boolean, destination: File) {
+        CreateDialog.show(requireContext(), root, ops, folder, destination) { created ->
+            created.parentFile?.let { expanded.add(it.absolutePath); current = it }
+            refresh()
+            if (!folder) openFile(created)
         }
     }
 
-    private fun paste() {
+    private fun paste(dest: File = targetDir()) {
         val (src, cut) = clip ?: return
-        val dest = targetDir()
         val r = if (cut) ops.move(src, dest) else ops.copy(src, dest)
         when (r) {
             is Op.Ok -> { if (cut) clip = null; expanded.add(dest.absolutePath); refresh() }
@@ -222,27 +231,26 @@ class WorkspaceFragment : Fragment() {
     }
 
     private fun showMenu(anchor: View, file: File) {
-        val isRoot = ops.isRoot(file)
+        val actions = FileMenu.actions(file, ops.isRoot(file), clip != null)
         val m = PopupMenu(requireContext(), anchor, Gravity.END)
-        val items = ArrayList<String>()
-        items += "Open"
-        if (!isRoot) items += listOf("Rename", "Duplicate", "Copy", "Cut", "Delete")
-        items += "Details"
-        items.forEachIndexed { i, t -> m.menu.add(0, i, i, t) }
+        actions.forEachIndexed { i, a -> m.menu.add(0, i, i, a.label) }
         m.setOnMenuItemClickListener {
-            when (items[it.itemId]) {
-                "Open" -> click(file)
-                "Rename" -> Dialogs.prompt(requireContext(), "Rename", "New name", file.name, "Rename", validate = { n -> FileOperations.nameError(n) }) { n ->
+            when (actions[it.itemId]) {
+                FileAction.OPEN -> click(file)
+                FileAction.NEW_FILE -> create(folder = false, destination = file)
+                FileAction.NEW_FOLDER -> create(folder = true, destination = file)
+                FileAction.RENAME -> Dialogs.prompt(requireContext(), "Rename", "New name", file.name, "Rename", validate = { n -> FileOperations.nameError(n) }) { n ->
                     when (val r = ops.rename(file, n)) { is Op.Ok -> refresh(); is Op.Err -> toast(r.message) }
                 }
-                "Duplicate" -> when (val r = ops.duplicate(file)) { is Op.Ok -> refresh(); is Op.Err -> toast(r.message) }
-                "Copy" -> { clip = file to false; renderClip() }
-                "Cut" -> { clip = file to true; renderClip() }
-                "Delete" -> Dialogs.confirm(requireContext(), "Delete \"${file.name}\"?",
+                FileAction.DUPLICATE -> when (val r = ops.duplicate(file)) { is Op.Ok -> refresh(); is Op.Err -> toast(r.message) }
+                FileAction.COPY -> { clip = file to false; renderClip() }
+                FileAction.CUT -> { clip = file to true; renderClip() }
+                FileAction.PASTE -> paste(file)
+                FileAction.DELETE -> Dialogs.confirm(requireContext(), "Delete \"${file.name}\"?",
                     if (file.isDirectory) "The folder and everything inside it will be deleted permanently." else "The file will be deleted permanently.", "Delete") {
                     when (val r = ops.delete(file, confirmed = true)) { is Op.Ok -> { if (current?.absolutePath?.startsWith(file.absolutePath) == true) current = root; refresh() }; is Op.Err -> toast(r.message) }
                 }
-                "Details" -> details(file)
+                FileAction.DETAILS -> details(file)
             }
             true
         }

@@ -2,8 +2,7 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item android:id="@+id/action_search" android:icon="@drawable/ic_search" android:title="Search files" app:showAsAction="ifRoom" />
-    <item android:id="@+id/action_new_file" android:icon="@drawable/ic_note_add" android:title="New file" app:showAsAction="ifRoom" />
-    <item android:id="@+id/action_new_folder" android:icon="@drawable/ic_create_new_folder" android:title="New folder" app:showAsAction="ifRoom" />
+    <item android:id="@+id/action_create" android:icon="@drawable/ic_add" android:title="Create" app:showAsAction="always" />
     <item android:id="@+id/action_paste" android:icon="@drawable/ic_content_paste" android:title="Paste" android:enabled="false" app:showAsAction="ifRoom" />
     <item android:id="@+id/action_sort" android:icon="@drawable/ic_sort" android:title="Sort" app:showAsAction="never" />
     <item android:id="@+id/action_refresh" android:icon="@drawable/ic_refresh" android:title="Refresh" app:showAsAction="never" />
