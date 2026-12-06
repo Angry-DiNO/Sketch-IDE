@@ -8,7 +8,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
-import android.widget.PopupMenu
+import android.view.Gravity
+import androidx.appcompat.widget.PopupMenu
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.os.bundleOf
@@ -276,7 +277,7 @@ class ProjectsFragment : Fragment() {
     // ------------------------------------------------------------------ per-project actions
 
     private fun showMenu(anchor: View, info: ProjectInfo) {
-        val m = PopupMenu(requireContext(), anchor)
+        val m = PopupMenu(requireContext(), anchor, Gravity.END)
         listOf("Open", "Rename", "Duplicate", "Details", "Settings", "Delete").forEachIndexed { i, t -> m.menu.add(0, i, i, t) }
         m.setOnMenuItemClickListener {
             when (it.itemId) {

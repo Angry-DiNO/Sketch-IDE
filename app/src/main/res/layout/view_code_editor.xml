@@ -140,13 +140,15 @@
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent" />
 
-            <HorizontalScrollView
+            <com.sketchide.app.editor.EditorHScroll
                 android:id="@+id/h_scroll"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:fillViewport="true"
-                android:scrollbars="none">
+                android:overScrollMode="ifContentScrolls"
+                android:scrollbarSize="3dp"
+                android:scrollbars="horizontal">
 
                 <com.sketchide.app.editor.EditorEditText
                     android:id="@+id/editor"
@@ -157,7 +159,7 @@
                     android:paddingTop="4dp"
                     android:paddingEnd="48dp"
                     android:paddingBottom="120dp" />
-            </HorizontalScrollView>
+            </com.sketchide.app.editor.EditorHScroll>
         </LinearLayout>
     </ScrollView>
 

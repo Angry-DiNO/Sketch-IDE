@@ -26,11 +26,20 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // Edge-to-edge: pad for the system bars and the on-screen keyboard. The bottom navigation
+        // handles the navigation-bar inset itself, so that inset is only added while it is hidden.
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            view.updatePadding(left = bars.left, top = bars.top, right = bars.right)
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            val navVisible = binding.bottomNav.visibility == View.VISIBLE
+            val bottom = when {
+                ime > 0 -> ime
+                navVisible -> 0
+                else -> bars.bottom
+            }
+            view.updatePadding(left = bars.left, top = bars.top, right = bars.right, bottom = bottom)
             insets
         }
 
@@ -39,6 +48,7 @@ class MainActivity : AppCompatActivity() {
         val topLevel = setOf(R.id.homeFragment, R.id.projectsFragment, R.id.toolsFragment, R.id.settingsFragment)
         navHost.navController.addOnDestinationChangedListener { _, destination, _ ->
             binding.bottomNav.visibility = if (destination.id in topLevel) View.VISIBLE else View.GONE
+            ViewCompat.requestApplyInsets(binding.root)
         }
     }
 

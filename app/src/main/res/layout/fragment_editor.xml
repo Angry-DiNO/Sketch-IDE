@@ -10,8 +10,11 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
+        app:contentInsetStartWithNavigation="0dp"
         app:navigationContentDescription="Back"
-        app:navigationIcon="@drawable/ic_arrow_back" />
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:subtitleTextAppearance="?attr/textAppearanceLabelSmall"
+        app:titleTextAppearance="?attr/textAppearanceTitleMedium" />
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabs"

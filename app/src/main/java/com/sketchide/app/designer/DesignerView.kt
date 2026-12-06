@@ -10,7 +10,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.PopupMenu
+import android.view.Gravity
+import androidx.appcompat.widget.PopupMenu
 import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -214,7 +215,7 @@ class DesignerView @JvmOverloads constructor(
     }
 
     private fun showDeviceMenu(anchor: View) {
-        val menu = PopupMenu(context, anchor)
+        val menu = PopupMenu(context, anchor, Gravity.END)
         devices.forEachIndexed { i, d -> menu.menu.add(0, i, i, d.label) }
         menu.menu.add(1, 100, 100, if (state.landscape) "Portrait" else "Landscape")
         menu.setOnMenuItemClickListener {

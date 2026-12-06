@@ -8,7 +8,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
-import android.widget.PopupMenu
+import android.view.Gravity
+import androidx.appcompat.widget.PopupMenu
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.core.os.bundleOf
@@ -145,6 +146,7 @@ class WorkspaceFragment : Fragment() {
                 setOnClickListener { current = file; expanded.add(file.absolutePath); refresh() }
             })
         }
+        (bc.parent as? android.widget.HorizontalScrollView)?.post { (bc.parent as android.widget.HorizontalScrollView).fullScroll(View.FOCUS_RIGHT) }
     }
 
     private fun renderClip() {
@@ -221,7 +223,7 @@ class WorkspaceFragment : Fragment() {
 
     private fun showMenu(anchor: View, file: File) {
         val isRoot = ops.isRoot(file)
-        val m = PopupMenu(requireContext(), anchor)
+        val m = PopupMenu(requireContext(), anchor, Gravity.END)
         val items = ArrayList<String>()
         items += "Open"
         if (!isRoot) items += listOf("Rename", "Duplicate", "Copy", "Cut", "Delete")
@@ -260,7 +262,7 @@ class WorkspaceFragment : Fragment() {
             val f = row.file
             val type = FileType.of(f)
             val searching = query.isNotBlank()
-            v.setPadding(v.dp(8 + row.depth * 16), v.paddingTop, v.paddingRight, v.paddingBottom)
+            v.setPadding(v.dp(8 + minOf(row.depth, 8) * 14), v.paddingTop, v.paddingRight, v.paddingBottom)
             val chevron = v.findViewById<ImageView>(R.id.chevron)
             chevron.visibility = if (f.isDirectory && !searching) View.VISIBLE else View.INVISIBLE
             chevron.rotation = if (row.expanded) 90f else 0f

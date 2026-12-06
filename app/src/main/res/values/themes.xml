@@ -27,7 +27,13 @@
         <item name="colorSurfaceContainer">#EFEDF1</item>
         <item name="colorSurfaceContainerHigh">#E9E7EC</item>
         <item name="colorSurfaceContainerHighest">#E4E1E6</item>
+        <item name="popupMenuStyle">@style/Widget.SketchIde.PopupMenu</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!-- Menus open below their anchor (not on top of it) so the tapped row stays readable. -->
+    <style name="Widget.SketchIde.PopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="overlapAnchor">false</item>
     </style>
 </resources>

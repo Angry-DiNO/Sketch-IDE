@@ -82,12 +82,26 @@ class CodeEditorView @JvmOverloads constructor(
             reportCursor(offset)
             highlightBrackets(offset)
             b.gutter.invalidate()
+            keepCaretVisible(offset)
         }
         b.editorScroll.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
             b.editor.minHeight = bottom - top
         }
         wireSearch()
         applyPrefs()
+    }
+
+    /** Scrolls sideways just enough to keep the caret on screen (the system only does this while typing). */
+    private fun keepCaretVisible(offset: Int) {
+        val layout = b.editor.layout ?: return
+        val hs = b.hScroll
+        if (hs.width == 0 || offset !in 0..b.editor.length()) return
+        val x = (layout.getPrimaryHorizontal(offset) + b.editor.totalPaddingLeft).toInt()
+        val margin = (24 * resources.displayMetrics.density).toInt()
+        when {
+            x < hs.scrollX + margin -> hs.smoothScrollTo((x - margin).coerceAtLeast(0), 0)
+            x > hs.scrollX + hs.width - margin -> hs.smoothScrollTo(x - hs.width + margin, 0)
+        }
     }
 
     // ------------------------------------------------------------------ binding
