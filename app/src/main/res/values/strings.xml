@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Sketch-IDE</string>
     <string name="tagline">AI-powered Android IDE with visual designer and block programming</string>
-    <string name="version_format">Version %1$s · Phase 1 foundation</string>
+    <string name="version_format">Version %1$s · Phase 2</string>
 
     <string name="nav_home">Home</string>
     <string name="nav_projects">Projects</string>
@@ -11,7 +11,7 @@
 
     <string name="quick_actions">Quick actions</string>
     <string name="recent_projects">Recent projects</string>
-    <string name="recent_projects_empty">No projects yet. Project creation and import arrive in Phase 2.</string>
+    <string name="recent_projects_empty">No projects yet. Create or import one from the Projects tab.</string>
     <string name="environment">Environment</string>
     <string name="environment_format">Device: %1$s\n%2$s\nSupported ABIs: %3$s\nJDK, Gradle and Android SDK: not configured yet (Phase 4)</string>
     <string name="build_history">Recent builds</string>

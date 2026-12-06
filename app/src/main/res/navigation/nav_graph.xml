@@ -8,4 +8,11 @@
     <fragment android:id="@+id/projectsFragment" android:name="com.sketchide.app.ui.projects.ProjectsFragment" android:label="@string/nav_projects" />
     <fragment android:id="@+id/toolsFragment" android:name="com.sketchide.app.ui.tools.ToolsFragment" android:label="@string/nav_tools" />
     <fragment android:id="@+id/settingsFragment" android:name="com.sketchide.app.ui.settings.SettingsFragment" android:label="@string/nav_settings" />
+    <fragment android:id="@+id/workspaceFragment" android:name="com.sketchide.app.ui.workspace.WorkspaceFragment" android:label="Project">
+        <argument android:name="projectPath" app:argType="string" />
+    </fragment>
+    <fragment android:id="@+id/editorFragment" android:name="com.sketchide.app.ui.editor.EditorFragment" android:label="Editor">
+        <argument android:name="projectPath" app:argType="string" />
+        <argument android:name="filePath" app:argType="string" app:nullable="true" android:defaultValue="@null" />
+    </fragment>
 </navigation>

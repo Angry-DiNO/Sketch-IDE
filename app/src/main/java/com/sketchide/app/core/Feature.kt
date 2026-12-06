@@ -22,11 +22,11 @@ data class Feature(
 object FeatureRegistry {
 
     val all: List<Feature> = listOf(
-        Feature("new_project", "New Project", "Create a project from a template", R.drawable.ic_add, 2),
-        Feature("open_project", "Open Project", "Open an existing project", R.drawable.ic_folder, 2),
-        Feature("import_project", "Import Project", "Import an Android project", R.drawable.ic_download, 2),
-        Feature("code_editor", "Code Editor", "Java and Kotlin editor", R.drawable.ic_code, 2),
-        Feature("xml_designer", "XML Designer", "Visual screen designer", R.drawable.ic_widgets, 2),
+        Feature("new_project", "New Project", "Create a project from a template", R.drawable.ic_add, 2, FeatureStatus.AVAILABLE),
+        Feature("open_project", "Open Project", "Open an existing project", R.drawable.ic_folder, 2, FeatureStatus.AVAILABLE),
+        Feature("import_project", "Import Project", "Import an Android project", R.drawable.ic_download, 2, FeatureStatus.AVAILABLE),
+        Feature("code_editor", "Code Editor", "Java and Kotlin editor", R.drawable.ic_code, 2, FeatureStatus.AVAILABLE),
+        Feature("xml_designer", "XML Designer", "Visual screen designer", R.drawable.ic_widgets, 2, FeatureStatus.AVAILABLE),
         Feature("block_editor", "Visual Block Editor", "Sketchware-style blocks", R.drawable.ic_widgets, 3),
         Feature("jdk_manager", "JDK Manager", "Install and select JDKs", R.drawable.ic_memory, 4),
         Feature("gradle_manager", "Gradle Manager", "Gradle versions and cache", R.drawable.ic_build, 4),

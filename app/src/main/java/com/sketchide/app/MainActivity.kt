@@ -1,6 +1,7 @@
 package com.sketchide.app
 
 import android.os.Bundle
+import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -35,6 +36,10 @@ class MainActivity : AppCompatActivity() {
 
         val navHost = supportFragmentManager.findFragmentById(R.id.nav_host) as NavHostFragment
         binding.bottomNav.setupWithNavController(navHost.navController)
+        val topLevel = setOf(R.id.homeFragment, R.id.projectsFragment, R.id.toolsFragment, R.id.settingsFragment)
+        navHost.navController.addOnDestinationChangedListener { _, destination, _ ->
+            binding.bottomNav.visibility = if (destination.id in topLevel) View.VISIBLE else View.GONE
+        }
     }
 
     /** Selects a bottom-navigation destination (menu item ids equal destination ids). */

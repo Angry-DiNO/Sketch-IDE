@@ -25,8 +25,11 @@ class FeatureRegistryTest {
     }
 
     @Test
-    fun onlySettingsIsAvailableInPhaseOne() {
+    fun availableFeaturesAreExactlyTheImplementedOnes() {
         val available = FeatureRegistry.all.filter { it.status == FeatureStatus.AVAILABLE }.map { it.id }
-        assertEquals(listOf("settings"), available)
+        assertEquals(
+            setOf("settings", "new_project", "open_project", "import_project", "code_editor", "xml_designer"),
+            available.toSet(),
+        )
     }
 }
