@@ -12,3 +12,6 @@ Current unit tests (`app/src/test`):
 
 UI behaviour (navigation, theme switching, Dynamic Color) is not covered by automated
 tests yet.
+
+## Phase 2
+Unit tests cover project manager, file operations, editor core (buffer, undo, highlighting, search, diagnostics) and the XML designer model. CI job `verify-templates` generates every template/language combination and builds each generated project with its own Gradle wrapper.
