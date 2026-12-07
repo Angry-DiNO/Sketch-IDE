@@ -31,12 +31,13 @@ object ColorPickerDialog {
     private fun swatch(context: Context, color: Int, size: Int): View = View(context).apply {
         background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL; setColor(color)
-            setStroke(dp(1), context.themeColor(com.google.android.material.R.attr.colorOutline, 0xFF888888.toInt()))
+            setStroke(context.dp(1), context.themeColor(com.google.android.material.R.attr.colorOutline, 0xFF888888.toInt()))
         }
     }
 
     /** [onPick] receives `#RRGGBB`/`#AARRGGBB`, `@color/name`, or "" to clear the value. */
     fun show(context: Context, title: String, current: String, res: ProjectResources, onPick: (String) -> Unit) {
+        fun dp(v: Int) = context.dp(v)
         val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
         val til = TextInputLayout(context, null, com.google.android.material.R.attr.textInputOutlinedStyle).apply { hint = "Color (#RRGGBB or @color/name)" }
         val hexField = TextInputEditText(til.context).apply { setText(current); setSingleLine() }
