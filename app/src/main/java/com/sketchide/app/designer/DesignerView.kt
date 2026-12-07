@@ -196,7 +196,7 @@ class DesignerView @JvmOverloads constructor(
     override fun applyPrefs() { b.xmlEditor.applyPrefs() }
 
     /** Enables the inspector's Save button only when there is something to save. */
-    fun setSaveEnabled(enabled: Boolean) { b.actSave.isEnabled = enabled }
+    fun setSaveButtonEnabled(enabled: Boolean) { b.actSave.isEnabled = enabled }
 
     // ------------------------------------------------------------------ modes and panels
 
