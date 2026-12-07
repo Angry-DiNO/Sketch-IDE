@@ -44,6 +44,21 @@ class PreviewCanvas @JvmOverloads constructor(
         fun onDropAdd(tag: String, parent: XmlElement, index: Int)
         fun onDropMove(element: XmlElement, parent: XmlElement, index: Int)
         fun onNotes(notes: List<String>)
+        /** An entry of the component action menu was chosen (see [ACTIONS]). */
+        fun onAction(element: XmlElement, action: String)
+    }
+
+    companion object {
+        const val ACTIONS_COPY = "Copy"
+        const val ACTIONS_PASTE = "Paste inside"
+        const val ACTIONS_DUPLICATE = "Duplicate"
+        const val ACTIONS_UP = "Move up"
+        const val ACTIONS_DOWN = "Move down"
+        const val ACTIONS_PARENT = "Select parent"
+        const val ACTIONS_DELETE = "Delete"
+        val ACTIONS = listOf(ACTIONS_COPY, ACTIONS_PASTE, ACTIONS_DUPLICATE, ACTIONS_UP, ACTIONS_DOWN, ACTIONS_PARENT, ACTIONS_DELETE)
+        const val MIN_ZOOM = 0.5f
+        const val MAX_ZOOM = 3f
     }
 
     private class Drop(val container: XmlElement, val index: Int, val line: RectF?)
@@ -53,6 +68,27 @@ class PreviewCanvas @JvmOverloads constructor(
     var deviceWidthDp = 360
     var deviceHeightDp = 760
     var landscape = false
+
+    /** 1.0 = fit to the available space. Larger values zoom in; drag to pan. */
+    var zoom = 1f
+        private set
+    private var panX = 0f
+    private var panY = 0f
+    private var chipRect: RectF? = null
+    private var frameView: View? = null
+    private val menuAnchor = View(context)
+    /** Whether the component menu offers Paste (a component was copied). */
+    var canPaste = false
+    /** False for read-only displays (full-screen preview): no selection, drag or menus. */
+    var interactive = true
+
+    fun zoomBy(factor: Float) { setZoom(zoom * factor) }
+    fun setZoom(z: Float) {
+        zoom = z.coerceIn(MIN_ZOOM, MAX_ZOOM)
+        if (zoom <= 1f) { panX = 0f; panY = 0f }
+        render()
+    }
+    fun fit() { zoom = 1f; panX = 0f; panY = 0f; render() }
 
     private var root: XmlElement? = null
     private var selected: XmlElement? = null
@@ -75,11 +111,21 @@ class PreviewCanvas @JvmOverloads constructor(
     private val gestures = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(e: MotionEvent) = true
         override fun onSingleTapUp(e: MotionEvent): Boolean {
+            if (!interactive) return true
+            val chip = chipRect
+            val sel = selected
+            if (chip != null && sel != null && chip.contains(e.x, e.y)) { showActions(sel, chip); return true }
             callbacks?.onSelect(hitNode(e.x, e.y))
             return true
         }
 
+        override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
+            if (zoom > 1f || frameW > width || frameH > height) { pan(dx, dy); return true }
+            return false
+        }
+
         override fun onLongPress(e: MotionEvent) {
+            if (!interactive) return
             val el = hitNode(e.x, e.y) ?: return
             if (el === root) return
             val v = result?.nodeToView?.get(el) ?: return
@@ -145,7 +191,8 @@ class PreviewCanvas @JvmOverloads constructor(
         val bezel = (6 * density).roundToInt()
         val availW = width - 2 * bezel - 16 * density
         val availH = height - 2 * bezel - 16 * density
-        val scale = min(availW / (dW * density), availH / (dH * density)).coerceIn(0.2f, 1f)
+        val fit = min(availW / (dW * density), availH / (dH * density)).coerceIn(0.2f, 1f)
+        val scale = (fit * zoom).coerceIn(0.15f, 3f)
 
         val cfg = Configuration(context.resources.configuration)
         cfg.densityDpi = max(40, (160 * density * scale).roundToInt())
@@ -176,6 +223,9 @@ class PreviewCanvas @JvmOverloads constructor(
         column.addView(screenView, LinearLayout.LayoutParams(pxW, pxH - statusH))
         frame.addView(column)
         addView(frame, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        frameView = frame
+        clampPan(pxW + 2 * bezel, pxH + 2 * bezel)
+        frame.translationX = panX; frame.translationY = panY
 
         val r = PreviewRenderer(themed, projectResources).render(rootEl)
         screenView.addView(r.root, r.root.layoutParams)
@@ -183,6 +233,35 @@ class PreviewCanvas @JvmOverloads constructor(
         screen = screenView
         addView(overlay, LayoutParams(-1, -1))
         callbacks?.onNotes(r.notes)
+    }
+
+    private var frameW = 0
+    private var frameH = 0
+    private fun clampPan(fw: Int, fh: Int) {
+        frameW = fw; frameH = fh
+        val mx = max(0f, (fw - width) / 2f + 16 * density)
+        val my = max(0f, (fh - height) / 2f + 16 * density)
+        panX = panX.coerceIn(-mx, mx); panY = panY.coerceIn(-my, my)
+    }
+
+    private fun pan(dx: Float, dy: Float) {
+        panX -= dx; panY -= dy
+        clampPan(frameW, frameH)
+        frameView?.let { it.translationX = panX; it.translationY = panY }
+        overlay.invalidate()
+    }
+
+    private fun showActions(el: XmlElement, rect: RectF) {
+        menuAnchor.layoutParams = LayoutParams(1, 1).also { it.leftMargin = rect.left.toInt(); it.topMargin = rect.bottom.toInt() }
+        if (menuAnchor.parent == null) addView(menuAnchor)
+        val m = androidx.appcompat.widget.PopupMenu(context, menuAnchor)
+        ACTIONS.forEachIndexed { i, a ->
+            if (a == ACTIONS_PASTE && !canPaste) return@forEachIndexed
+            if (el === root && (a == ACTIONS_DELETE || a == ACTIONS_DUPLICATE || a == ACTIONS_UP || a == ACTIONS_DOWN || a == ACTIONS_PARENT)) return@forEachIndexed
+            m.menu.add(0, i, i, a)
+        }
+        m.setOnMenuItemClickListener { callbacks?.onAction(el, ACTIONS[it.itemId]); true }
+        m.show()
     }
 
     // ------------------------------------------------------------------ geometry
@@ -262,6 +341,7 @@ class PreviewCanvas @JvmOverloads constructor(
 
     private fun drawOverlay(canvas: Canvas) {
         val r = result ?: return
+        chipRect = null
         val primary = context.themeColor(androidx.appcompat.R.attr.colorPrimary, 0xFF4355B9.toInt())
         selected?.let { el ->
             r.nodeToView[el]?.let { v ->
@@ -277,6 +357,13 @@ class PreviewCanvas @JvmOverloads constructor(
                 canvas.drawRect(rect.left, top, rect.left + w, top + 18 * density, fillPaint)
                 labelPaint.color = context.themeColor(com.google.android.material.R.attr.colorOnPrimary, 0xFFFFFFFF.toInt())
                 canvas.drawText(label, rect.left + 6 * density, top + 13 * density, labelPaint)
+                // Action chip: tap for the component menu (the label strip is too small to hit reliably, so it is 36dp wide).
+                val chip = RectF(rect.left + w, top, rect.left + w + 36 * density, top + 18 * density)
+                fillPaint.color = primary
+                canvas.drawRect(chip, fillPaint)
+                canvas.drawText("•••", chip.left + 8 * density, top + 13 * density, labelPaint)
+                // Touch target is larger than the drawn chip.
+                chipRect = RectF(chip.left - 6 * density, chip.top - 8 * density, chip.right + 6 * density, chip.bottom + 14 * density)
             }
         }
         drop?.let { d ->

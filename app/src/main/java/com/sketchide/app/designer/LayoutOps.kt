@@ -62,6 +62,72 @@ object LayoutOps {
         return el
     }
 
+    /** Adds `xmlns:prefix` to [root] when it is missing (only for the well-known app/tools/android prefixes). */
+    fun ensureNamespace(root: XmlElement, prefix: String) {
+        val uri = when (prefix) {
+            "app" -> ComponentPalette.APP_NS
+            "tools" -> ComponentPalette.TOOLS_NS
+            "android" -> ComponentPalette.ANDROID_NS
+            else -> return
+        }
+        if (root.attr("xmlns:$prefix") != null) return
+        val firstNonNs = root.attributes.indexOfFirst { !it.name.startsWith("xmlns:") }
+        val at = if (firstNonNs < 0) root.attributes.size else firstNonNs
+        root.attributes.add(at, XmlAttribute("xmlns:$prefix", uri))
+    }
+
+    /** Declares the namespaces used by [el] (and its descendants) on [root]. */
+    fun ensureNamespacesFor(root: XmlElement, el: XmlElement) {
+        for (e in allElements(el)) for (a in e.attributes) {
+            if (a.name.startsWith("xmlns")) continue
+            val p = a.name.substringBefore(':', "")
+            if (p.isNotEmpty()) ensureNamespace(root, p)
+        }
+    }
+
+    /**
+     * Inserts [component] (with its default children) into [parent]. Ids are made unique across the
+     * whole layout and required namespaces are declared on the root. Returns the new element.
+     */
+    fun insertComponent(root: XmlElement, parent: XmlElement, component: Component, index: Int = -1): Op<XmlElement> {
+        val el = newElement(root, component)
+        when (val r = add(parent, el, index)) {
+            is Op.Err -> return r
+            is Op.Ok -> {}
+        }
+        for (t in component.childTemplates) {
+            val child = newElement(root, t)
+            el.children.add(child)
+        }
+        ensureNamespacesFor(root, el)
+        return Op.Ok(el)
+    }
+
+    /** Deep copy of [el] whose ids are unique within [root] (used by duplicate and paste). */
+    fun copyWithFreshIds(root: XmlElement, el: XmlElement): XmlElement {
+        val copy = el.deepCopy()
+        for (e in allElements(copy)) {
+            val id = idOf(e) ?: continue
+            val base = id.trimEnd { it.isDigit() }.ifEmpty { id }
+            val prefix = if (e.attr("android:id")!!.startsWith("@id/")) "@id/" else "@+id/"
+            var n = 1
+            var candidate: String
+            do { candidate = "$base$n"; n++ } while (allElements(root).any { idOf(it) == candidate } ||
+                allElements(copy).any { it !== e && idOf(it) == candidate })
+            e.setAttr("android:id", prefix + candidate)
+        }
+        return copy
+    }
+
+    /** Pastes a copy of [source] into [parent] (inside it when it can hold children). */
+    fun paste(root: XmlElement, parent: XmlElement, source: XmlElement, index: Int = -1): Op<XmlElement> {
+        val copy = copyWithFreshIds(root, source)
+        return when (val r = add(parent, copy, index)) {
+            is Op.Err -> r
+            is Op.Ok -> { ensureNamespacesFor(root, copy); Op.Ok(copy) }
+        }
+    }
+
     /** A fresh document with a vertical LinearLayout root. */
     fun newDocument(): XmlDocument {
         val root = XmlElement("LinearLayout")
@@ -97,18 +163,7 @@ object LayoutOps {
         if (el === root) return Op.Err("The root view cannot be duplicated.")
         val parent = parentOf(root, el) ?: return Op.Err("The view is no longer in the layout.")
         if (ComponentPalette.isSingleChild(parent)) return Op.Err("${parent.simpleName} can host only one child.")
-        val copy = el.deepCopy()
-        // Give every copied id a new unique value.
-        for (e in allElements(copy)) {
-            val id = idOf(e) ?: continue
-            val base = id.trimEnd { it.isDigit() }.ifEmpty { id }
-            val prefix = if (e.attr("android:id")!!.startsWith("@id/")) "@id/" else "@+id/"
-            var n = 1
-            var candidate: String
-            do { candidate = "$base$n"; n++ } while (allElements(root).any { idOf(it) == candidate } ||
-                allElements(copy).any { it !== e && idOf(it) == candidate })
-            e.setAttr("android:id", prefix + candidate)
-        }
+        val copy = copyWithFreshIds(root, el)
         val idx = parent.children.indexOfFirst { it === el }
         parent.children.add(idx + 1, copy)
         return Op.Ok(copy)
@@ -144,11 +199,17 @@ object LayoutOps {
 
     private val idRegex = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
 
+    /** Why [newId] cannot be used for [el], or null. */
+    fun idError(root: XmlElement, el: XmlElement, newId: String): String? = when {
+        !idRegex.matches(newId) -> "An ID must start with a letter or _ and contain only letters, digits or _."
+        allElements(root).any { it !== el && idOf(it) == newId } -> "The ID \"$newId\" is already used."
+        else -> null
+    }
+
     fun renameId(root: XmlElement, el: XmlElement, newId: String): Op<Unit> {
-        if (!idRegex.matches(newId)) return Op.Err("An ID must start with a letter or _ and contain only letters, digits or _.")
+        idError(root, el, newId)?.let { return Op.Err(it) }
         val old = idOf(el)
         if (old == newId) return Op.Ok(Unit)
-        if (allElements(root).any { it !== el && idOf(it) == newId }) return Op.Err("The ID \"$newId\" is already used.")
         val prefix = if (el.attr("android:id")?.startsWith("@id/") == true) "@id/" else "@+id/"
         el.setAttr("android:id", prefix + newId)
         if (old != null) {

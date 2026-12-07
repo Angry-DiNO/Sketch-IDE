@@ -11,6 +11,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -23,11 +24,26 @@ import android.widget.ProgressBar
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.RelativeLayout
+import android.widget.GridLayout
+import android.widget.RatingBar
 import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.Spinner
+import android.widget.TableLayout
+import android.widget.TableRow
 import android.widget.Switch
 import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.navigation.NavigationView
+import com.google.android.material.tabs.TabLayout
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import com.google.android.material.card.MaterialCardView
 import com.sketchide.app.R
 import java.util.IdentityHashMap
@@ -124,8 +140,39 @@ class PreviewRenderer(private val ctx: Context, private val res: ProjectResource
             notes += "${el.simpleName} is drawn as a FrameLayout (children are not positioned by constraints)."
             FrameLayout(ctx)
         }
+        "TableLayout" -> TableLayout(ctx)
+        "TableRow" -> TableRow(ctx)
+        "GridLayout" -> GridLayout(ctx).apply { columnCount = el.attr("android:columnCount")?.toIntOrNull()?.coerceIn(1, 12) ?: 2 }
+        "SwipeRefreshLayout" -> {
+            notes += "SwipeRefreshLayout is drawn as a plain frame (no pull-to-refresh)."
+            FrameLayout(ctx)
+        }
+        "ChipGroup" -> ChipGroup(ctx)
+        "TextInputLayout" -> TextInputLayout(ctx)
         "TextView" -> TextView(ctx)
-        "EditText", "TextInputEditText", "AutoCompleteTextView" -> EditText(ctx)
+        "TextInputEditText" -> TextInputEditText(ctx)
+        "EditText", "AutoCompleteTextView" -> EditText(ctx)
+        "SeekBar" -> SeekBar(ctx).apply { progress = el.attr("android:progress")?.toIntOrNull() ?: 0 }
+        "RatingBar" -> RatingBar(ctx).apply {
+            numStars = el.attr("android:numStars")?.toIntOrNull()?.coerceIn(1, 10) ?: 5
+            rating = el.attr("android:rating")?.toFloatOrNull() ?: 0f
+        }
+        "Spinner" -> Spinner(ctx).apply { adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_item, listOf("Item 1", "Item 2")) }
+        "FloatingActionButton" -> FloatingActionButton(ctx)
+        "Chip" -> Chip(ctx)
+        "TabLayout" -> TabLayout(ctx).apply { for (i in 1..3) addTab(newTab().setText("Tab $i")) }
+        "BottomNavigationView" -> BottomNavigationView(ctx).apply {
+            menu.add(0, 1, 0, "Home").setIcon(R.drawable.ic_home)
+            menu.add(0, 2, 1, "Search").setIcon(R.drawable.ic_search)
+            menu.add(0, 3, 2, "Settings").setIcon(R.drawable.ic_settings)
+            notes += "BottomNavigationView shows sample items; its real menu comes from app:menu."
+        }
+        "MaterialToolbar" -> MaterialToolbar(ctx)
+        "NavigationView" -> NavigationView(ctx).also { notes += "NavigationView content comes from its menu and header, which the preview does not load." }
+        "RecyclerView", "ViewPager", "WebView" -> {
+            notes += "${el.simpleName} is shown as a placeholder (needs runtime data or a browser engine). It is kept in the XML."
+            PlaceholderView(ctx, el.simpleName)
+        }
         "Button", "MaterialButton" -> MaterialButton(ctx)
         "ImageView" -> ImageView(ctx)
         "ImageButton" -> ImageButton(ctx)
@@ -157,7 +204,34 @@ class PreviewRenderer(private val ctx: Context, private val res: ProjectResource
             ColorParser.parse(bg, res)?.let { view.setBackgroundColor(it) }
                 ?: run { if (bg.startsWith("@drawable") || bg.startsWith("@mipmap")) notes += "Drawable backgrounds are not drawn." }
         }
-        var alpha = 1f
+        var alpha = el.attr("android:alpha")?.toFloatOrNull()?.coerceIn(0f, 1f) ?: 1f
+        el.attr("android:rotation")?.toFloatOrNull()?.let { view.rotation = it }
+        px(el.attr("android:minWidth"))?.let { view.minimumWidth = it }
+        px(el.attr("android:minHeight"))?.let { view.minimumHeight = it }
+        px(el.attr("android:elevation"))?.let { view.elevation = it.toFloat() }
+        if (view is MaterialCardView) {
+            px(el.attr("app:cardCornerRadius"))?.let { view.radius = it.toFloat() }
+            px(el.attr("app:cardElevation"))?.let { view.cardElevation = it.toFloat() }
+        }
+        if (view is MaterialCardView || view is MaterialButton || view is Chip) {
+            px(el.attr("app:strokeWidth"))?.let { w ->
+                when (view) {
+                    is MaterialCardView -> view.strokeWidth = w
+                    is MaterialButton -> view.strokeWidth = w
+                    is Chip -> view.chipStrokeWidth = w.toFloat()
+                }
+            }
+            el.attr("app:strokeColor")?.let { c -> ColorParser.parse(c, res)?.let { col ->
+                when (view) {
+                    is MaterialCardView -> view.strokeColor = col
+                    is MaterialButton -> view.strokeColor = android.content.res.ColorStateList.valueOf(col)
+                    is Chip -> view.chipStrokeColor = android.content.res.ColorStateList.valueOf(col)
+                }
+            } }
+        }
+        if (view is MaterialButton) px(el.attr("app:cornerRadius"))?.let { view.cornerRadius = it }
+        if (view is TextInputLayout) el.attr("android:hint")?.let { view.hint = resolveString(it) }
+        if (view is MaterialToolbar) el.attr("app:title")?.let { view.title = resolveString(it) }
         if (el.attr("android:visibility") == "invisible" || el.attr("android:visibility") == "gone") alpha = 0.35f
         if (el.attr("android:enabled") == "false") alpha *= 0.6f
         view.alpha = alpha
@@ -178,6 +252,12 @@ class PreviewRenderer(private val ctx: Context, private val res: ProjectResource
             tv.setTypeface(tv.typeface, style)
         }
         gravity(el.attr("android:gravity"))?.let { tv.gravity = it }
+        el.attr("android:maxLines")?.toIntOrNull()?.let { tv.maxLines = it.coerceAtLeast(1) }
+        if (el.attr("android:singleLine") == "true") tv.setSingleLine(true)
+        when (el.attr("android:fontFamily")) {
+            "sans-serif", "sans-serif-medium", "sans-serif-light", "serif", "monospace", "cursive" ->
+                tv.typeface = android.graphics.Typeface.create(el.attr("android:fontFamily"), tv.typeface?.style ?: 0)
+        }
         if (tv is android.widget.CompoundButton && el.attr("android:checked") == "true") tv.isChecked = true
     }
 
@@ -191,6 +271,7 @@ class PreviewRenderer(private val ctx: Context, private val res: ProjectResource
             iv.minimumWidth = dim(48); iv.minimumHeight = dim(48)
             notes += "Images from the project are shown as placeholders."
         }
+        el.attr("android:tint")?.let { c -> ColorParser.parse(c, res)?.let { iv.setColorFilter(it) } }
         when (el.attr("android:scaleType")) {
             "centerCrop" -> iv.scaleType = ImageView.ScaleType.CENTER_CROP
             "centerInside" -> iv.scaleType = ImageView.ScaleType.CENTER_INSIDE

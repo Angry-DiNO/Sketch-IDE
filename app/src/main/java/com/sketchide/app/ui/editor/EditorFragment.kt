@@ -71,6 +71,7 @@ class EditorFragment : Fragment(), EditorListener {
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backCallback)
 
         b.toolbar.setNavigationOnClickListener { leave() }
+        b.designer.onSave = { current()?.let { save(it) } }
         b.toolbar.inflateMenu(R.menu.editor_menu)
         b.toolbar.setOnMenuItemClickListener { onMenu(it.itemId) }
 
@@ -183,6 +184,7 @@ class EditorFragment : Fragment(), EditorListener {
         listOf(R.id.action_save, R.id.action_undo, R.id.action_redo).forEach {
             menu.findItem(it)?.icon?.alpha = if (menu.findItem(it).isEnabled) 255 else 90
         }
+        b.designer.setSaveEnabled(buf != null && buf.isDirty() && !buf.readOnly)
         session.buffers.forEachIndexed { i, x -> b.tabs.getTabAt(i)?.text = tabTitle(x) }
     }
 
